@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  bot:
+    build: ./bot
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - ADMIN_IDS=${ADMIN_IDS}
+      - WEBSITE_URL=${WEBSITE_URL}
+      - VIP_CHAT_LINK=${VIP_CHAT_LINK}
+      - DB_NAME=/data/shizogp.db
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+    networks:
+      - shizogp-network
+
+  website:
+    build: ./website
+    ports:
+      - "8000:8000"
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - WEBSITE_URL=${WEBSITE_URL}
+      - VIP_CHAT_LINK=${VIP_CHAT_LINK}
+      - DB_NAME=/data/shizogp.db
+    volumes:
+      - ./data:/data
+      - ./telegram-mini-app:/app/static/webapp
+    depends_on:
+      - bot
+    restart: unless-stopped
+    networks:
+      - shizogp-network
+
+networks:
+  shizogp-network:
+    driver: bridge

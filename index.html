@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHIZOGP Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--tg-theme-bg-color, #0a0a0f);
+            color: var(--tg-theme-text-color, #ffffff);
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+        }
+        
+        .logo span {
+            color: var(--tg-theme-button-color, #ff3366);
+        }
+        
+        .balance {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        
+        .tab.active {
+            background: var(--tg-theme-button-color, #ff3366);
+            color: white;
+        }
+        
+        .listings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .listing-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        
+        .listing-image {
+            height: 150px;
+            background: linear-gradient(135deg, #2a2a35 0%, #1a1a24 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: 800;
+            color: rgba(255,255,255,0.1);
+        }
+        
+        .listing-info {
+            padding: 15px;
+        }
+        
+        .listing-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .listing-quality {
+            font-size: 14px;
+            color: var(--tg-theme-hint-color, #b0b0c0);
+            margin-bottom: 10px;
+        }
+        
+        .listing-price {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .price {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--tg-theme-button-color, #ff3366);
+        }
+        
+        .buy-btn {
+            background: var(--tg-theme-button-color, #ff3366);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .deals-list {
+            margin-top: 20px;
+        }
+        
+        .deal-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .deal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .deal-status {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-pending { background: #ffa500; }
+        .status-paid { background: #4caf50; }
+        .status-shipped { background: #2196f3; }
+        .status-completed { background: #4caf50; }
+        
+        .review-section {
+            margin-top: 10px;
+        }
+        
+        .stars {
+            display: flex;
+            gap: 5px;
+            margin: 10px 0;
+        }
+        
+        .star {
+            font-size: 24px;
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .star.active {
+            color: gold;
+        }
+        
+        .review-input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: white;
+            margin: 10px 0;
+        }
+        
+        .submit-review {
+            background: var(--tg-theme-button-color, #ff3366);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: var(--tg-theme-hint-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">SHIZO<span>GP</span></div>
+            <div class="balance" id="balance">0 🪙</div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('catalog')">Каталог</div>
+            <div class="tab" onclick="switchTab('deals')">Мои сделки</div>
+            <div class="tab" onclick="switchTab('profile')">Профиль</div>
+        </div>
+        
+        <div id="catalog-tab" class="tab-content">
+            <div class="listings-grid" id="listings-grid"></div>
+        </div>
+        
+        <div id="deals-tab" class="tab-content" style="display: none;">
+            <div class="deals-list" id="deals-list"></div>
+        </div>
+        
+        <div id="profile-tab" class="tab-content" style="display: none;">
+            <div id="profile-info"></div>
+        </div>
+    </div>
+    
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+        
+        let userData = null;
+        let listings = [];
+        let deals = [];
+        let currentRating = {};
+        
+        async function init() {
+            try {
+                showLoading();
+                
+                // Получаем данные пользователя
+                const response = await fetch('/api/webapp/user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ initData: tg.initData })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Auth failed');
+                }
+                
+                userData = await response.json();
+                document.getElementById('balance').textContent = `${userData.balance_coins || 0} 🪙`;
+                
+                // Загружаем данные
+                await Promise.all([
+                    loadCatalog(),
+                    loadDeals()
+                ]);
+                
+                hideLoading();
+            } catch (error) {
+                console.error('Init error:', error);
+                document.body.innerHTML = '<div class="container"><div class="loading">Ошибка загрузки</div></div>';
+            }
+        }
+        
+        function showLoading() {
+            const grid = document.getElementById('listings-grid');
+            if (grid) grid.innerHTML = '<div class="loading">Загрузка...</div>';
+        }
+        
+        function hideLoading() {
+            // Убираем заглушки
+        }
+        
+        async function loadCatalog() {
+            const response = await fetch('/api/listings');
+            listings = await response.json();
+            
+            const grid = document.getElementById('listings-grid');
+            if (!listings.length) {
+                grid.innerHTML = '<div class="loading">Нет активных объявлений</div>';
+                return;
+            }
+            
+            grid.innerHTML = listings.map(listing => `
+                <div class="listing-card">
+                    <div class="listing-image">${listing.skin_name.substring(0, 2)}</div>
+                    <div class="listing-info">
+                        <div class="listing-name">${listing.skin_name}</div>
+                        <div class="listing-quality">${listing.quality}</div>
+                        <div class="listing-price">
+                            <span class="price">$${listing.price_usd}</span>
+                            <button class="buy-btn" onclick="buyListing(${listing.id})">Купить</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function loadDeals() {
+            if (!userData) return;
+            
+            const response = await fetch('/api/user/deals', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: userData.user_id })
+            });
+            
+            deals = await response.json();
+            
+            const dealsList = document.getElementById('deals-list');
+            if (!deals.length) {
+                dealsList.innerHTML = '<div class="loading">Нет сделок</div>';
+                return;
+            }
+            
+            dealsList.innerHTML = deals.map(deal => `
+                <div class="deal-item" id="deal-${deal.id}">
+                    <div class="deal-header">
+                        <span>${deal.skin_name}</span>
+                        <span class="deal-status status-${deal.status}">${deal.status}</span>
+                    </div>
+                    <div>Сумма: $${deal.amount_usd}</div>
+                    <div>Продавец: ${deal.seller_name}</div>
+                    <div>Покупатель: ${deal.buyer_name}</div>
+                    ${deal.status === 'completed' ? `
+                        <div class="review-section">
+                            <div class="stars" id="stars-${deal.id}">
+                                <span class="star" onclick="setRating(${deal.id}, 1)">★</span>
+                                <span class="star" onclick="setRating(${deal.id}, 2)">★</span>
+                                <span class="star" onclick="setRating(${deal.id}, 3)">★</span>
+                                <span class="star" onclick="setRating(${deal.id}, 4)">★</span>
+                                <span class="star" onclick="setRating(${deal.id}, 5)">★</span>
+                            </div>
+                            <input type="text" class="review-input" id="review-${deal.id}" placeholder="Оставьте отзыв...">
+                            <button class="submit-review" onclick="submitReview(${deal.id})">Отправить отзыв</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function setRating(dealId, rating) {
+            currentRating[dealId] = rating;
+            
+            const stars = document.querySelectorAll(`#stars-${dealId} .star`);
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+        
+        async function submitReview(dealId) {
+            const rating = currentRating[dealId] || 5;
+            const comment = document.getElementById(`review-${dealId}`).value;
+            
+            tg.sendData(JSON.stringify({
+                action: 'review',
+                transaction_id: dealId,
+                rating,
+                comment
+            }));
+            
+            tg.close();
+        }
+        
+        async function buyListing(listingId) {
+            if (!confirm('Купить этот скин?')) return;
+            
+            tg.sendData(JSON.stringify({
+                action: 'buy',
+                listing_id: listingId
+            }));
+            
+            tg.close();
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            
+            document.querySelector(`.tab[onclick*="${tab}"]`).classList.add('active');
+            document.getElementById(`${tab}-tab`).style.display = 'block';
+        }
+        
+        init();
+    </script>
+</body>
+</html>
